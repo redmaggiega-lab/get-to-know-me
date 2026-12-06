@@ -1,0 +1,781 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How well do you know me?</title>
+<style>
+  :root {
+    --bg: #efe9f7; --card: #ffffff; --ink: #2b2140; --soft: #6c6182; --line: #ddd3ec;
+    --accent: #7b4bc4; --accent-ink: #ffffff; --chip: #f4effb;
+    --good: #2e8b57; --good-bg: #e3f5ea; --bad: #c0392b; --bad-bg: #fbe5e2;
+    color-scheme: light;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #1d1828; --card: #2a2338; --ink: #f1ecfa; --soft: #b3a8c8; --line: #3d3450;
+      --accent: #a882e8; --accent-ink: #1d1828; --chip: #342c45;
+      --good: #6fd39b; --good-bg: #1f3a2b; --bad: #f08a7e; --bad-bg: #432522;
+      color-scheme: dark;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; min-height: 100vh; background: var(--bg); color: var(--ink);
+    font-family: ui-rounded, "SF Pro Rounded", "Avenir Next", "Nunito", system-ui, sans-serif;
+    line-height: 1.4; display: flex; justify-content: center; padding: 22px 14px 40px;
+  }
+  main { width: 100%; max-width: 480px; }
+  h1 { font-size: 1.75rem; margin: 0 0 4px; font-weight: 800; letter-spacing: -0.01em; }
+  h2 { font-size: 1.2rem; margin: 0 0 12px; }
+  p.sub { margin: 0 0 18px; color: var(--soft); }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 18px; margin-bottom: 14px; }
+  label.small { display: block; font-size: 0.9rem; color: var(--soft); margin-bottom: 6px; }
+  input[type=text] {
+    width: 100%; font: inherit; color: var(--ink); background: var(--chip);
+    border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; margin-bottom: 10px;
+  }
+  .seg { display: flex; gap: 6px; background: var(--chip); border-radius: 12px; padding: 4px; }
+  .seg button { flex: 1; font: inherit; font-size: 0.95rem; border: 0; background: transparent; color: var(--ink); padding: 9px 4px; border-radius: 9px; cursor: pointer; }
+  .seg button[aria-pressed=true] { background: var(--accent); color: var(--accent-ink); font-weight: 700; }
+  button.main, button.ghost { font: inherit; font-weight: 700; border-radius: 12px; padding: 12px 16px; cursor: pointer; border: 2px solid var(--accent); }
+  button.main { background: var(--accent); color: var(--accent-ink); width: 100%; font-size: 1.05rem; }
+  button.ghost { background: transparent; color: var(--accent); }
+  button:disabled { opacity: 0.4; cursor: not-allowed; }
+  button:focus-visible, input:focus-visible, .dial:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+  .dial-wrap { display: flex; align-items: center; justify-content: center; gap: 14px; }
+  .dial { width: 190px; height: 190px; border-radius: 50%; cursor: pointer;
+          touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+  .dial * { touch-action: none; pointer-events: none; }
+  .dial-num { font-size: 44px; font-weight: 800; fill: var(--ink); }
+  .dial-lbl { font-size: 13px; fill: var(--soft); }
+  .step { width: 44px; height: 44px; border-radius: 50%; font-size: 1.4rem; font-weight: 800; border: 2px solid var(--accent); background: transparent; color: var(--accent); cursor: pointer; }
+  .hint { text-align: center; color: var(--soft); font-size: 0.85rem; margin-top: 6px; }
+
+  .bar { height: 8px; background: var(--chip); border-radius: 99px; overflow: hidden; margin-bottom: 14px; }
+  .bar div { height: 100%; background: var(--accent); transition: width .3s; }
+  .who { font-weight: 800; color: var(--accent); margin-bottom: 6px; }
+  .qtop { display: flex; justify-content: space-between; color: var(--soft); font-size: 0.9rem; margin-bottom: 8px; }
+  .qtext { font-size: 1.3rem; font-weight: 800; margin: 0 0 16px; }
+  .opts { display: grid; gap: 10px; }
+  .opt { font: inherit; text-align: left; padding: 14px; border-radius: 12px; border: 2px solid var(--line); background: var(--chip); color: var(--ink); cursor: pointer; }
+  .opt.picked { border-color: var(--accent); }
+  .opt.right { border-color: var(--good); background: var(--good-bg); }
+  .opt.wrong { border-color: var(--bad); background: var(--bad-bg); }
+  .row { display: flex; gap: 10px; margin-top: 14px; }
+  .row > * { flex: 1; }
+  .qitem { display: flex; justify-content: space-between; gap: 10px; align-items: flex-start; padding: 10px 0; border-top: 1px solid var(--line); }
+  .qitem small { color: var(--soft); display: block; }
+  .del { font: inherit; background: none; border: 0; color: var(--bad); cursor: pointer; padding: 4px; }
+  .note { font-size: 0.85rem; color: var(--soft); }
+  .score { font-size: 3.2rem; font-weight: 800; margin: 4px 0; color: var(--accent); }
+  .big { font-size: 3rem; text-align: center; margin: 6px 0; }
+  .review div { padding: 8px 0; border-top: 1px solid var(--line); font-size: 0.95rem; }
+  textarea {
+    width: 100%; font: inherit; font-size: 0.92rem; color: var(--ink); background: var(--chip);
+    border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; resize: vertical;
+  }
+  .grow { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 0; border-top: 1px solid var(--line); }
+  .grow .gq { font-size: 0.92rem; flex: 1; }
+  .letters { display: flex; gap: 5px; }
+  .letters button { width: 36px; height: 36px; border-radius: 9px; font: inherit; font-weight: 800; border: 2px solid var(--line); background: var(--chip); color: var(--ink); cursor: pointer; }
+  .letters button[aria-pressed=true] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+  textarea.code { font-family: ui-monospace, Menlo, monospace; font-size: 0.8rem; word-break: break-all; }
+  .err { color: var(--bad); }
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+<main>
+
+  <section id="setup">
+    <h1>How well do you know me?</h1>
+    <p class="sub">Answer about yourself, send a code to a friend, and see how many they get right.</p>
+
+    <div class="card">
+      <h2 style="margin-bottom:6px">Got a code from a friend?</h2>
+      <p class="note" style="margin:0 0 12px">Paste a quiz code to play, or a reply code to see their score.</p>
+      <button class="main" id="openJoin">Paste a code</button>
+    </div>
+
+    <div class="card hidden" id="resumeCard">
+      <h2 id="resumeTitle"></h2>
+      <p class="note" style="margin:0 0 12px">When they text back their code, paste it in here.</p>
+      <button class="main" id="resumeBtn">Paste their reply code</button>
+      <div class="row">
+        <button class="ghost" id="resendBtn">See my code again</button>
+        <button class="ghost" id="discardBtn">Delete it</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Make a quiz about you</h2>
+      <label class="small">How are you playing?</label>
+      <div class="seg" id="ways" style="margin-bottom:14px">
+        <button data-way="text" aria-pressed="true">Over text</button>
+        <button data-way="phone" aria-pressed="false">Same phone</button>
+      </div>
+      <label class="small" for="subject">Who's the quiz about?</label>
+      <input type="text" id="subject" placeholder="Your name" maxlength="30">
+      <label class="small" for="player">Who's guessing?</label>
+      <input type="text" id="player" placeholder="Friend's name" maxlength="30">
+      <label class="small">Which questions?</label>
+      <div class="seg" id="modes">
+        <button data-mode="classic" aria-pressed="true">Classic</button>
+        <button data-mode="mine" aria-pressed="false">My own</button>
+        <button data-mode="mix" aria-pressed="false">Mix</button>
+      </div>
+      <p class="note" id="modeNote" style="margin:10px 0 0"></p>
+    </div>
+
+    <div class="card">
+      <label class="small" style="text-align:center">How many questions?</label>
+      <div class="dial-wrap">
+        <button class="step" id="minus" aria-label="Fewer questions">−</button>
+        <svg class="dial" id="dial" viewBox="0 0 200 200" tabindex="0" role="slider" aria-label="Number of questions">
+          <circle cx="100" cy="100" r="88" fill="var(--chip)" stroke="var(--line)" stroke-width="2"/>
+          <g id="ticks"></g>
+          <path id="arc" fill="none" stroke="var(--accent)" stroke-width="10" stroke-linecap="round"/>
+          <circle id="knob" r="11" fill="var(--accent)" stroke="var(--card)" stroke-width="3"/>
+          <text x="100" y="108" text-anchor="middle" class="dial-num" id="dialNum">10</text>
+          <text x="100" y="130" text-anchor="middle" class="dial-lbl" id="dialMax">of 50</text>
+        </svg>
+        <button class="step" id="plus" aria-label="More questions">+</button>
+      </div>
+      <p class="hint">Tap the dial to add one, or drag it around</p>
+    </div>
+
+    <button class="main" id="start">Start my quiz</button>
+    <div class="row"><button class="ghost" id="openEditor">Write my own questions</button></div>
+  </section>
+
+  <section id="editor" class="hidden">
+    <h1>Your questions</h1>
+    <p class="sub">Add questions with one right answer and a few wrong ones. These skip the answering step since you already know the answer.</p>
+    <div class="card">
+      <label class="small" for="cq">Question</label>
+      <input type="text" id="cq" placeholder="What's my favorite snack?">
+      <label class="small" for="ca">Right answer</label>
+      <input type="text" id="ca" placeholder="Hot Cheetos">
+      <label class="small">Wrong answers (at least 1)</label>
+      <input type="text" id="cw1" placeholder="Wrong answer">
+      <input type="text" id="cw2" placeholder="Wrong answer">
+      <input type="text" id="cw3" placeholder="Wrong answer">
+      <button class="main" id="addQ">Add question</button>
+      <p class="note" id="editorMsg"></p>
+    </div>
+    <div class="card">
+      <h2 id="listTitle">Saved questions</h2>
+      <div id="customList"></div>
+    </div>
+    <button class="ghost" id="closeEditor" style="width:100%">Back</button>
+  </section>
+
+  <section id="quiz" class="hidden">
+    <div class="bar"><div id="progress"></div></div>
+    <div class="card">
+      <div class="who" id="who"></div>
+      <div class="qtop"><span id="qcount"></span><span id="qscore"></span></div>
+      <p class="qtext" id="qtext"></p>
+      <div class="opts" id="opts"></div>
+      <div class="row">
+        <button class="ghost" id="swap">Swap question</button>
+        <button class="main" id="next" disabled>Next</button>
+      </div>
+      <p class="note" id="swapNote" style="margin:10px 0 0"></p>
+    </div>
+    <button class="ghost" id="quit" style="width:100%">Quit</button>
+  </section>
+
+  <section id="handoff" class="hidden">
+    <div class="card" style="text-align:center">
+      <div class="big">🤫</div>
+      <h2 id="handTitle"></h2>
+      <p class="note" style="margin:0 0 16px">No peeking at the answers!</p>
+      <button class="main" id="handGo"></button>
+    </div>
+  </section>
+
+  <section id="send" class="hidden">
+    <h1 id="sendTitle"></h1>
+    <p class="sub">Your answers are scrambled inside the code, so they can't see them. They tap “Paste a code” and paste the whole message.</p>
+    <div class="card">
+      <textarea id="msg" class="code" rows="8" readonly></textarea>
+      <div class="row">
+        <button class="ghost" id="copyMsg">Copy</button>
+        <button class="ghost" id="shareMsg">Share</button>
+      </div>
+      <p class="note" id="copyNote" style="margin:10px 0 0"></p>
+    </div>
+    <button class="main" id="toReply">They sent a code back</button>
+    <div class="row"><button class="ghost" id="sendHome">Back to home (it's saved)</button></div>
+  </section>
+
+  <section id="join" class="hidden">
+    <h1>Paste a code</h1>
+    <div class="card">
+      <label class="small" for="joinCode">Paste the whole text your friend sent. It works for quiz codes and reply codes.</label>
+      <textarea id="joinCode" class="code" rows="6" placeholder="QUIZ-... or REPLY-..."></textarea>
+      <p class="note" id="joinNote" style="margin:8px 0 0"></p>
+    </div>
+    <button class="main" id="startJoin">Go</button>
+    <div class="row"><button class="ghost" id="joinHome">Back to home</button></div>
+  </section>
+
+  <section id="results" class="hidden">
+    <div class="card" style="text-align:center">
+      <h2 id="resTitle"></h2>
+      <div class="score" id="resScore"></div>
+      <p id="resMsg" style="margin:0"></p>
+    </div>
+    <div class="card hidden" id="resShare">
+      <label class="small" id="resShareLabel"></label>
+      <textarea id="resText" class="code" rows="6" readonly></textarea>
+      <div class="row">
+        <button class="ghost" id="copyRes">Copy</button>
+        <button class="ghost" id="shareRes">Share</button>
+      </div>
+      <p class="note" id="copyResNote" style="margin:10px 0 0"></p>
+    </div>
+    <div class="card review" id="review"></div>
+    <button class="main" id="again">Home</button>
+  </section>
+
+</main>
+
+<script>
+const CLASSIC = [
+  ["What's my favorite season?", "Spring", "Summer", "Fall", "Winter"],
+  ["Am I a morning person or a night owl?", "Early bird", "Night owl", "Depends on the day", "Always tired"],
+  ["What's my go-to pizza?", "Pepperoni", "Plain cheese", "Pineapple", "Veggie"],
+  ["Where would I go on a dream vacation?", "The beach", "A big city", "The mountains", "A theme park"],
+  ["How would I spend a free Saturday?", "Sleeping in", "Out with friends", "Shopping", "Gaming"],
+  ["Which pet would I pick?", "Dog", "Cat", "Bunny", "Fish or reptile"],
+  ["Which superpower would I choose?", "Flying", "Invisibility", "Teleporting", "Reading minds"],
+  ["What's my favorite ice cream?", "Chocolate", "Vanilla", "Cookies and cream", "Mint chip"],
+  ["What movie genre do I love most?", "Horror", "Comedy", "Romance", "Action"],
+  ["What's my favorite school subject?", "Math", "English", "Science", "History"],
+  ["What's my least favorite school subject?", "Math", "English", "Science", "History"],
+  ["What do I usually drink?", "Water", "Soda", "Juice", "Iced coffee or tea"],
+  ["What's my ideal breakfast?", "Pancakes or waffles", "Cereal", "Eggs", "I skip it"],
+  ["Sweet or salty snacks?", "Sweet", "Salty", "Both", "Spicy"],
+  ["How do I like to talk to friends?", "Texting", "Calling", "FaceTime", "In person"],
+  ["Where would I rather swim?", "The beach", "A pool", "A lake", "I don't swim"],
+  ["Which fast food would I pick?", "Chick-fil-A", "McDonald's", "Taco Bell", "Chipotle"],
+  ["What weather do I like best?", "Hot and sunny", "Cold and cozy", "Mild", "Rainy"],
+  ["Book or movie version?", "The book", "The movie", "Both", "Neither"],
+  ["What scares me most?", "Spiders", "Heights", "The dark", "Clowns"],
+  ["What's my favorite color?", "Purple", "Blue", "Pink", "Green"],
+  ["What's my favorite holiday?", "Christmas", "Halloween", "My birthday", "Thanksgiving"],
+  ["What kind of Halloween costume do I go for?", "Scary", "Funny", "Cute", "Group costume"],
+  ["What role do I play in the friend group?", "The planner", "The funny one", "The quiet one", "The mom friend"],
+  ["What do I do when I'm stressed?", "Listen to music", "Sleep", "Eat snacks", "Talk to someone"],
+  ["What shoes am I most likely wearing?", "Sneakers", "Slides", "Boots", "Barefoot"],
+  ["Which app do I use the most?", "TikTok", "Instagram", "YouTube", "Pinterest"],
+  ["What music do I listen to most?", "Pop", "Rap", "Rock", "Country"],
+  ["What kind of job would I want?", "Something creative", "Medicine", "Business", "Tech"],
+  ["What's my favorite dessert?", "Cake", "Cookies", "Brownies", "Ice cream"],
+  ["Which chips would I grab?", "Hot Cheetos", "Doritos", "Lay's", "Pringles"],
+  ["What's my room usually like?", "Spotless", "Organized mess", "Total mess", "Depends on the week"],
+  ["Which theme park ride would I pick?", "Roller coaster", "Drop tower", "Ferris wheel", "I'd just watch"],
+  ["Am I usually on time?", "Super early", "Right on time", "A little late", "Very late"],
+  ["Which Hogwarts house am I?", "Gryffindor", "Ravenclaw", "Hufflepuff", "Slytherin"],
+  ["What would I be in a zombie apocalypse?", "The leader", "First to go", "Hiding the whole time", "The medic"],
+  ["What color would my dream car be?", "Black", "White", "Red", "A pastel color"],
+  ["What food would I pick for dinner out?", "Italian", "Mexican", "Japanese", "Burgers"],
+  ["What do I sleep in?", "Big T-shirt", "Matching pajama set", "Shorts", "A hoodie"],
+  ["How do I usually wear my hair?", "Down", "Ponytail", "Bun", "Braids"],
+  ["Which would I rather be?", "Famous", "Rich", "Super smart", "Super talented"],
+  ["What am I doing on my phone before bed?", "Scrolling", "Texting", "Playing games", "Listening to music"],
+  ["When do I wake up on weekends?", "Before 8", "8 to 10", "10 to noon", "After noon"],
+  ["What would I do on a snow day?", "Sleep all day", "Hot chocolate and a movie", "Play outside", "Bake something"],
+  ["Which sport would I play?", "Soccer", "Basketball", "Volleyball", "None, thanks"],
+  ["What's my ideal birthday?", "A big party", "A small hangout", "A sleepover", "Dinner out"],
+  ["What's my favorite time of day?", "Morning", "Afternoon", "Sunset", "Late night"],
+  ["What candy would I pick?", "Chocolate", "Sour candy", "Gummies", "Hard candy"],
+  ["What's my phone battery usually at?", "Almost full", "Around half", "Under 20%", "Basically dead"],
+  ["What would I do in a talent show?", "Sing", "Dance", "Comedy", "Cheer from the crowd"],
+  ["Where would I want to live someday?", "A big city", "A small town", "A beach town", "The countryside"],
+  ["Which would I rather give up for a month?", "My phone", "Music", "Sweets", "TV and YouTube"],
+  ["What's my movie snack?", "Popcorn", "Candy", "Nachos", "Nothing"],
+  ["What's my favorite meal of the day?", "Breakfast", "Lunch", "Dinner", "Snacks"],
+  ["Where would I rather explore?", "Space", "The deep ocean", "A jungle", "A haunted house"],
+  ["How do I react during a scary movie?", "Scream", "Laugh", "Hide under a blanket", "Totally calm"],
+  ["What would I do with $100?", "Buy clothes", "Buy food", "Save it", "Spend it on games"],
+  ["Which fruit would I pick?", "Strawberries", "Watermelon", "Mango", "Grapes"],
+  ["What's my favorite cookie?", "Chocolate chip", "Sugar", "Oatmeal raisin", "Snickerdoodle"],
+  ["What's my texting style?", "Long paragraphs", "One-word answers", "Lots of emojis", "Voice memos"],
+  ["Which emoji do I use the most?", "😂", "💀", "😭", "❤️"],
+  ["Am I more of an indoor or outdoor person?", "Indoors", "Outdoors", "Half and half", "Depends on the weather"],
+  ["What's my favorite cake flavor?", "Chocolate", "Vanilla", "Red velvet", "Funfetti"],
+  ["Which animal am I most like?", "A cat", "A dog", "An owl", "A sloth"],
+  ["What would I do on a rainy day?", "Nap", "Read", "Movie marathon", "Bake something"],
+  ["Which board game would I pick?", "Monopoly", "Uno", "Clue", "Sorry!"],
+  ["What's my role in a group project?", "I do all the work", "I make it look pretty", "I present it", "I let others lead"],
+  ["What do I spend the most money on?", "Food", "Clothes", "Games", "Makeup or skincare"],
+  ["What's my job on a road trip?", "The DJ", "The navigator", "Sleeping", "Snack manager"],
+  ["What would I want to be famous for?", "Singing", "Acting", "Social media", "Inventing something"],
+  ["What's my coffee shop order?", "Hot chocolate", "Iced coffee", "A Frappuccino", "Tea"],
+  ["Where would I time travel to?", "The dinosaurs", "Ancient Egypt", "The 1980s", "The future"],
+  ["What's my favorite pasta?", "Mac and cheese", "Spaghetti", "Alfredo", "Lasagna"],
+  ["How do I pick a show to watch?", "Rewatch a favorite", "Whatever's trending", "A friend's recommendation", "Scroll for an hour"],
+  ["What annoys me the most?", "Loud chewing", "Slow walkers", "Being interrupted", "Bad Wi-Fi"],
+  ["Which cereal would I pick?", "Froot Loops", "Cinnamon Toast Crunch", "Lucky Charms", "Cheerios"],
+  ["Which would I rather have at home?", "A treehouse", "A pool", "A movie theater room", "A gaming room"],
+  ["Where am I in a haunted house line?", "Going first", "In the middle holding on", "In the back", "Not going in"],
+  ["Which hobby would I try next?", "Painting", "Skateboarding", "Cooking", "Photography"],
+  ["What's my favorite sleepover activity?", "Movies", "Truth or dare", "Makeovers", "Staying up talking"],
+  ["How would I react to a surprise party?", "Love it", "Cry", "Feel awkward", "Be mad nobody told me"],
+  ["Which magical creature would I want?", "A dragon", "A unicorn", "A phoenix", "A mermaid"],
+  ["What do I do about dessert at a restaurant?", "Get my own", "Share", "Skip it", "Steal some of yours"],
+  ["Which field trip would I pick?", "Aquarium", "Museum", "Zoo", "Theme park"],
+  ["How do I handle a fight with a friend?", "Talk it out right away", "Need space first", "Pretend nothing happened", "Send a long text"],
+  ["What videos do I watch the most?", "Funny videos", "Food videos", "Get ready with me", "Gaming"],
+  ["If I could only eat one food forever?", "Pizza", "Tacos", "Sushi", "Chicken nuggets"],
+  ["How much spice can I handle?", "No spice", "Mild", "Medium", "Extra hot"],
+  ["What would my dream room have?", "A huge bed", "A vanity", "A gaming setup", "Lots of plants"],
+  ["Which would I rather do?", "Skydive", "Swim with sharks", "Spend a night in a haunted house", "None of these"],
+  ["What's my favorite sound?", "Rain", "Ocean waves", "Music", "Silence"],
+  ["How good am I at keeping secrets?", "I'm a vault", "Pretty good", "I tell one person", "I tell everyone"],
+  ["How good am I at cooking?", "Basically a chef", "I know the basics", "Microwave master", "I'd burn water"],
+  ["What am I like at karaoke?", "Belting it out", "Only duets", "Picking a rap song", "Not singing"],
+  ["Who would I swap lives with for a day?", "A celebrity", "My pet", "A teacher", "A royal"],
+  ["How long is my morning routine?", "5 minutes", "15 minutes", "30 minutes", "An hour or more"],
+  ["What gift would I love most?", "Clothes", "A gift card", "Something handmade", "A fun experience"],
+  ["What's my theme park snack?", "A churro", "Funnel cake", "Cotton candy", "A giant pretzel"],
+  ["What do I do first when I get home?", "Get a snack", "Go on my phone", "Take a nap", "Start homework"],
+  ["How do I feel about Mondays?", "Hate them", "They're fine", "I actually like them", "Didn't even notice"],
+  ["What am I most likely to do?", "Laugh at the wrong moment", "Cry at a movie", "Fall asleep anywhere", "Forget something important"],
+  ["Where would I want to be at a concert?", "Front row", "Backstage", "The balcony", "Watching from home"]
+];
+
+const STORE_KEY = "custom-questions", GAME_KEY = "pending-code-game";
+let custom = [], canSave = true, mode = "classic", count = 10, way = "text", pending = null;
+let curSubject = "", curPlayer = "", view = "phone", inbound = null;
+
+const $ = id => document.getElementById(id);
+const SCREENS = ["setup","editor","quiz","handoff","send","join","results"];
+const show = id => { SCREENS.forEach(s => $(s).classList.toggle("hidden", s !== id)); window.scrollTo(0, 0); };
+const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const youify = q => q.replace(/\bI\b/g, "you").replace(/\bmy\b/g, "your").replace(/\bMy\b/g, "Your")
+  .replace(/\bme\b/g, "you").replace(/\bam you\b/g, "are you").replace(/\bAm you\b/g, "Are you");
+
+const MAX_Q = 50;
+const dialMax = () => Math.min(MAX_Q, pool().length);
+function pool() {
+  const c = CLASSIC.map((raw, ci) => ({ raw, ci, known: false }));
+  const m = custom.map(raw => ({ raw, ci: null, known: true }));
+  return mode === "classic" ? c : mode === "mine" ? m : c.concat(m);
+}
+
+// ---------- Scrambled codes (letters + numbers only, with a check so typos are caught)
+const KEY = [77, 97, 103, 103, 105, 101, 81, 117, 105, 122];
+const B32 = "0123456789ABCDEFGHJKMNPQRSTVWXYZ";
+function scramble(bytes) { return bytes.map((b, i) => b ^ KEY[i % KEY.length] ^ ((i * 31) & 255)); }
+function toB32(bytes) {
+  let bits = 0, val = 0, out = "";
+  for (const b of bytes) {
+    val = (val << 8) | b; bits += 8;
+    while (bits >= 5) { out += B32[(val >>> (bits - 5)) & 31]; bits -= 5; }
+    val &= (1 << bits) - 1;
+  }
+  if (bits > 0) out += B32[(val << (5 - bits)) & 31];
+  return out;
+}
+function fromB32(str) {
+  let bits = 0, val = 0; const out = [];
+  for (const ch of str) {
+    val = (val << 5) | B32.indexOf(ch); bits += 5;
+    if (bits >= 8) { out.push((val >>> (bits - 8)) & 255); bits -= 8; }
+    val &= (1 << bits) - 1;
+  }
+  return new Uint8Array(out);
+}
+function checksum(bytes) { let h = 7; for (const b of bytes) h = (h * 31 + b) % 1021; return B32[(h >> 5) & 31] + B32[h & 31]; }
+function enc(obj, prefix) {
+  const x = scramble(new TextEncoder().encode(JSON.stringify(obj)));
+  return prefix + toB32(x) + checksum(x);
+}
+function cleanCode(t) {
+  return [...t.toUpperCase().replace(/O/g, "0").replace(/[IL]/g, "1")].filter(c => B32.includes(c)).join("");
+}
+function tryDecode(c) {
+  if (c.length < 4) return null;
+  const x = fromB32(c.slice(0, -2));
+  if (checksum(x) !== c.slice(-2)) return null;
+  try { return JSON.parse(new TextDecoder().decode(scramble(x))); } catch (e) { return null; }
+}
+function dec(text, prefix) {
+  const at = text.toUpperCase().indexOf(prefix);
+  if (at < 0) return null;
+  const tokens = text.slice(at + prefix.length).split(/\s+/).filter(Boolean);
+  let acc = "";
+  for (const t of tokens) { acc += cleanCode(t); const r = tryDecode(acc); if (r) return r; }
+  return null;
+}
+function buildQs(qarr) {
+  return qarr.map(x => {
+    if (typeof x[0] === "number") {
+      const raw = CLASSIC[x[0]]; if (!raw) throw new Error("version");
+      const opts = String(x[1]).split("").map(k => raw[1 + +k]);
+      return { q: raw[0], opts, right: opts[x[2]], known: true };
+    }
+    return { q: x[0], opts: x[1], right: x[1][x[2]], known: true };
+  });
+}
+
+// ---------- Storage
+
+async function loadSaved() {
+  try {
+    const r = await window.storage.get(STORE_KEY, false);
+    custom = JSON.parse(r.value) || [];
+  } catch (e) {
+    if (e && e.code === "read_failed") { canSave = false; $("editorMsg").textContent = "Couldn't load your saved questions, so new ones won't be saved this time."; }
+  }
+  try { const r = await window.storage.get(GAME_KEY, false); pending = JSON.parse(r.value); } catch (e) { pending = null; }
+  refreshSetup(); renderList(); renderResume();
+}
+async function saveCustom() {
+  if (!canSave) return;
+  try { await window.storage.set(STORE_KEY, JSON.stringify(custom), false); }
+  catch (e) { $("editorMsg").textContent = "Couldn't save just now. Your questions still work for this visit."; }
+}
+async function savePending() {
+  if (!canSave) return;
+  try { if (pending) await window.storage.set(GAME_KEY, JSON.stringify(pending), false);
+        else await window.storage.delete(GAME_KEY, false); } catch (e) {}
+}
+
+// ---------- Setup
+$("modes").addEventListener("click", e => {
+  const b = e.target.closest("button"); if (!b) return;
+  mode = b.dataset.mode;
+  [...$("modes").children].forEach(x => x.setAttribute("aria-pressed", x === b));
+  refreshSetup();
+});
+$("ways").addEventListener("click", e => {
+  const b = e.target.closest("button"); if (!b) return;
+  way = b.dataset.way;
+  [...$("ways").children].forEach(x => x.setAttribute("aria-pressed", x === b));
+});
+function renderResume() {
+  $("resumeCard").classList.toggle("hidden", !pending);
+  if (pending) $("resumeTitle").textContent = `Waiting on ${pending.player}`;
+}
+function refreshSetup() {
+  const n = pool().length;
+  $("modeNote").textContent =
+    mode === "mine" && n === 0 ? "You haven't written any questions yet. Tap “Write my own questions” below." :
+    mode === "classic" ? `${n} questions. Up to ${MAX_Q} per quiz, the rest are saved for swaps.` :
+    mode === "mine" ? `${n} of your own questions` :
+    `${CLASSIC.length} classic + ${custom.length} of yours. Up to ${MAX_Q} per quiz.`;
+  count = n ? Math.max(1, Math.min(count, dialMax())) : 0;
+  drawDial();
+  $("start").disabled = n === 0;
+}
+function goHome() { refreshSetup(); renderResume(); show("setup"); }
+
+// ---------- Dial
+const START = 135, SWEEP = 270, R = 72;
+const pt = (deg, r) => { const a = deg * Math.PI / 180; return [100 + r * Math.cos(a), 100 + r * Math.sin(a)]; };
+function drawDial() {
+  const max = dialMax();
+  const frac = max > 1 ? (count - 1) / (max - 1) : (max ? 1 : 0);
+  const end = START + SWEEP * frac;
+  const [sx, sy] = pt(START, R), [ex, ey] = pt(end, R);
+  $("arc").setAttribute("d", frac > 0 ? `M ${sx} ${sy} A ${R} ${R} 0 ${SWEEP * frac > 180 ? 1 : 0} 1 ${ex} ${ey}` : "");
+  $("knob").setAttribute("cx", ex); $("knob").setAttribute("cy", ey);
+  $("dialNum").textContent = count;
+  $("dialMax").textContent = `of ${max}`;
+  $("dial").setAttribute("aria-valuenow", count);
+  $("dial").setAttribute("aria-valuemin", max ? 1 : 0);
+  $("dial").setAttribute("aria-valuemax", max);
+  const t = $("ticks"); t.innerHTML = "";
+  for (let i = 0; i <= 10; i++) {
+    const d = START + SWEEP * i / 10, [x1, y1] = pt(d, 84), [x2, y2] = pt(d, 78);
+    t.insertAdjacentHTML("beforeend", `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="var(--line)" stroke-width="2"/>`);
+  }
+}
+function setCount(v) { const max = dialMax(); if (!max) return; count = Math.max(1, Math.min(max, v)); drawDial(); }
+$("plus").onclick = () => setCount(count + 1);
+$("minus").onclick = () => setCount(count - 1);
+$("dial").addEventListener("keydown", e => {
+  if (e.key === "ArrowRight" || e.key === "ArrowUp") { setCount(count + 1); e.preventDefault(); }
+  if (e.key === "ArrowLeft" || e.key === "ArrowDown") { setCount(count - 1); e.preventDefault(); }
+});
+const dial = $("dial");
+let dragging = false, moved = false, startX = 0, startY = 0;
+function countFromPoint(cx, cy) {
+  const box = dial.getBoundingClientRect();
+  const x = cx - box.left - box.width / 2, y = cy - box.top - box.height / 2;
+  let deg = Math.atan2(y, x) * 180 / Math.PI; if (deg < 0) deg += 360;
+  let rel = deg - START; if (rel < 0) rel += 360;
+  if (rel > SWEEP) rel = rel > SWEEP + (360 - SWEEP) / 2 ? 0 : SWEEP;
+  setCount(Math.round(1 + (dialMax() - 1) * rel / SWEEP));
+}
+function dragStart(x, y) { dragging = true; moved = false; startX = x; startY = y; }
+function dragMove(x, y) {
+  if (!dragging) return;
+  if (!moved && Math.hypot(x - startX, y - startY) < 6) return;
+  moved = true; countFromPoint(x, y);
+}
+function dragEnd() {
+  if (dragging && !moved) { const max = dialMax(); setCount(count >= max ? 1 : count + 1); }
+  dragging = false;
+}
+dial.addEventListener("touchstart", e => { e.preventDefault(); const t = e.touches[0]; dragStart(t.clientX, t.clientY); }, { passive: false });
+dial.addEventListener("touchmove", e => { e.preventDefault(); const t = e.touches[0]; dragMove(t.clientX, t.clientY); }, { passive: false });
+dial.addEventListener("touchend", e => { e.preventDefault(); dragEnd(); }, { passive: false });
+dial.addEventListener("mousedown", e => { e.preventDefault(); dragStart(e.clientX, e.clientY); });
+window.addEventListener("mousemove", e => dragMove(e.clientX, e.clientY));
+window.addEventListener("mouseup", () => { if (dragging) dragEnd(); });
+document.addEventListener("touchmove", e => { if (dragging) e.preventDefault(); }, { passive: false });
+
+// ---------- Editor
+$("openEditor").onclick = () => { renderList(); show("editor"); };
+$("closeEditor").onclick = goHome;
+$("addQ").onclick = () => {
+  const q = $("cq").value.trim(), a = $("ca").value.trim();
+  const w = ["cw1","cw2","cw3"].map(id => $(id).value.trim()).filter(Boolean);
+  if (!q || !a || !w.length) { $("editorMsg").textContent = "Add a question, the right answer, and at least one wrong answer."; return; }
+  custom.push([q, a, ...w]);
+  ["cq","ca","cw1","cw2","cw3"].forEach(id => $(id).value = "");
+  $("editorMsg").textContent = "Added!";
+  saveCustom(); renderList();
+};
+function renderList() {
+  const box = $("customList"); box.innerHTML = "";
+  $("listTitle").textContent = `Saved questions (${custom.length})`;
+  if (!custom.length) { box.innerHTML = `<p class="note">Nothing here yet.</p>`; return; }
+  custom.forEach((c, i) => {
+    const d = document.createElement("div"); d.className = "qitem";
+    d.innerHTML = `<div><strong></strong><small></small></div><button class="del" aria-label="Delete question">Delete</button>`;
+    d.querySelector("strong").textContent = c[0];
+    d.querySelector("small").textContent = "Answer: " + c[1];
+    d.querySelector(".del").onclick = () => { custom.splice(i, 1); saveCustom(); renderList(); };
+    box.appendChild(d);
+  });
+}
+
+// ---------- Game
+let active = [], reserveClassic = [], reserveKnown = [], phase = "answer", order = [], pos = 0, score = 0, log = [];
+
+function makeQ(item) {
+  const n = item.raw.length - 1;
+  const perm = shuffle([...Array(n).keys()]);
+  return { q: item.raw[0], opts: perm.map(k => item.raw[1 + k]), perm, ci: item.ci, known: item.known, right: item.known ? item.raw[1] : null };
+}
+
+$("start").onclick = () => {
+  curSubject = $("subject").value.trim() || "Me";
+  curPlayer = $("player").value.trim() || "Friend";
+  view = way === "text" ? "maker" : "phone";
+  const deck = shuffle(pool());
+  active = deck.slice(0, count).map(makeQ);
+  const rest = deck.slice(count);
+  reserveClassic = rest.filter(x => !x.known);
+  reserveKnown = rest.filter(x => x.known);
+  const toAnswer = active.filter(q => !q.known).length;
+  if (way === "text") { toAnswer ? beginPhase("answer") : finishAnswering(); return; }
+  if (toAnswer) {
+    $("handTitle").textContent = `${curSubject}, answer about yourself first`;
+    $("handGo").textContent = "I'm ready";
+    $("handGo").onclick = () => beginPhase("answer");
+    show("handoff");
+  } else beginGuessHandoff();
+};
+function beginGuessHandoff() {
+  $("handTitle").textContent = `Pass the phone to ${curPlayer}`;
+  $("handGo").textContent = "Start guessing";
+  $("handGo").onclick = () => beginPhase("guess");
+  show("handoff");
+}
+function beginPhase(p) {
+  phase = p;
+  order = active.map((q, i) => i).filter(i => p === "guess" || !active[i].known);
+  pos = 0; score = 0; log = [];
+  show("quiz"); renderQ();
+}
+
+function renderQ() {
+  const cur = active[order[pos]];
+  $("progress").style.width = (pos / order.length * 100) + "%";
+  $("who").textContent = phase === "answer" ? `${curSubject}'s answers` : `${curPlayer} is guessing about ${curSubject}`;
+  $("qcount").textContent = `Question ${pos + 1} of ${order.length}`;
+  $("qscore").textContent = phase === "guess" ? `Score: ${score}` : "";
+  $("qtext").textContent = phase === "answer" ? youify(cur.q) : cur.q;
+  $("next").disabled = true;
+  const last = pos === order.length - 1;
+  $("next").textContent = last ? (phase === "answer" ? "Done" : "See results") : "Next";
+
+  const src = phase === "answer" ? reserveClassic : (view === "phone" && cur.known ? reserveKnown : null);
+  $("swap").classList.toggle("hidden", !src);
+  $("swap").disabled = !src || !src.length;
+  $("swapNote").textContent = !src ? "" : src.length ? `${src.length} swap${src.length === 1 ? "" : "s"} left` : "No more questions to swap in";
+
+  const box = $("opts"); box.innerHTML = "";
+  cur.opts.forEach((o, j) => {
+    const b = document.createElement("button"); b.className = "opt"; b.textContent = o;
+    b.onclick = () => phase === "answer" ? choose(b, o) : guess(b, j);
+    box.appendChild(b);
+  });
+}
+function choose(btn, o) {
+  [...$("opts").children].forEach(b => b.classList.toggle("picked", b === btn));
+  active[order[pos]].right = o;
+  $("next").disabled = false;
+}
+function guess(btn, j) {
+  const cur = active[order[pos]];
+  const ok = cur.opts[j] === cur.right;
+  if (ok) score++;
+  log.push({ q: cur.q, right: cur.right, choice: cur.opts[j], ok, j });
+  [...$("opts").children].forEach(b => {
+    b.disabled = true;
+    if (b.textContent === cur.right) b.classList.add("right");
+    else if (b === btn) b.classList.add("wrong");
+  });
+  $("qscore").textContent = `Score: ${score}`;
+  $("swap").disabled = true;
+  $("next").disabled = false;
+}
+$("swap").onclick = () => {
+  const cur = active[order[pos]];
+  const src = phase === "answer" ? reserveClassic : (view === "phone" && cur.known ? reserveKnown : null);
+  if (!src || !src.length) return;
+  active[order[pos]] = makeQ(src.shift());
+  renderQ();
+};
+$("next").onclick = () => {
+  pos++;
+  if (pos < order.length) return renderQ();
+  if (phase === "answer") return view === "maker" ? finishAnswering() : beginGuessHandoff();
+  view === "friend" ? friendDone() : showResults(log, null);
+};
+$("quit").onclick = goHome;
+
+// ---------- Results
+function showResults(entries, share) {
+  const sc = entries.filter(e => e.ok).length, total = entries.length, pct = sc / total;
+  $("resTitle").textContent = `${curPlayer} scored`;
+  $("resScore").textContent = `${sc} / ${total}`;
+  $("resMsg").textContent =
+    pct === 1 ? `Perfect! ${curPlayer} knows ${curSubject} inside and out.` :
+    pct >= 0.75 ? "So close! You really know each other." :
+    pct >= 0.5 ? "Not bad, but there's more to learn." : "Time for a catch-up call!";
+  const rv = $("review"); rv.innerHTML = "<h2>Answers</h2>";
+  entries.forEach(a => {
+    const d = document.createElement("div");
+    d.innerHTML = `<strong></strong><br><span></span>`;
+    d.querySelector("strong").textContent = (a.ok ? "✓ " : "✗ ") + a.q;
+    d.querySelector("span").textContent = a.ok ? a.right : `Guessed “${a.choice}”, answer: ${a.right}`;
+    d.querySelector("span").style.color = a.ok ? "var(--good)" : "var(--bad)";
+    rv.appendChild(d);
+  });
+  $("resShare").classList.toggle("hidden", !share);
+  if (share) {
+    $("resShareLabel").textContent = share.label;
+    $("resText").value = share.text;
+    $("copyResNote").textContent = "";
+    $("shareRes").classList.toggle("hidden", !navigator.share);
+  }
+  show("results");
+}
+$("again").onclick = goHome;
+
+// ---------- Maker side (over text)
+function finishAnswering() {
+  pending = {
+    id: Math.random().toString(36).slice(2, 8),
+    subject: curSubject, player: curPlayer,
+    questions: active.map(q => ({ q: q.q, opts: q.opts, perm: q.perm, ci: q.ci, right: q.right }))
+  };
+  savePending(); renderResume(); openSend();
+}
+function quizCode(g) {
+  return enc({
+    v: 1, i: g.id, s: g.subject, p: g.player,
+    q: g.questions.map(q => q.ci !== null && q.ci !== undefined
+      ? [q.ci, q.perm.join(""), q.opts.indexOf(q.right)]
+      : [q.q, q.opts, q.opts.indexOf(q.right)])
+  }, "QUIZ-");
+}
+function openSend() {
+  $("sendTitle").textContent = `Text this to ${pending.player}`;
+  $("msg").value = `${pending.subject} made you a “How well do you know me?” quiz! Open the quiz, tap “Paste a code,” and paste this whole message:\n\n${quizCode(pending)}`;
+  $("copyNote").textContent = "";
+  $("shareMsg").classList.toggle("hidden", !navigator.share);
+  show("send");
+}
+async function copyText(area, note) {
+  const text = area.value;
+  try { await navigator.clipboard.writeText(text); note.textContent = "Copied! Paste it into your text."; }
+  catch (e) {
+    area.removeAttribute("readonly"); area.select(); area.setSelectionRange(0, text.length);
+    let ok = false; try { ok = document.execCommand("copy"); } catch (_) {}
+    area.setAttribute("readonly", "");
+    note.textContent = ok ? "Copied! Paste it into your text." : "Press and hold the text to copy it.";
+  }
+}
+async function shareText(text) { try { await navigator.share({ text }); } catch (e) {} }
+$("copyMsg").onclick = () => copyText($("msg"), $("copyNote"));
+$("shareMsg").onclick = () => shareText($("msg").value);
+$("copyRes").onclick = () => copyText($("resText"), $("copyResNote"));
+$("shareRes").onclick = () => shareText($("resText").value);
+$("sendHome").onclick = goHome;
+$("resendBtn").onclick = openSend;
+$("discardBtn").onclick = () => { if (confirm("Delete this quiz?")) { pending = null; savePending(); renderResume(); } };
+
+function openPaste() {
+  $("joinCode").value = ""; $("joinNote").textContent = ""; $("joinNote").classList.remove("err");
+  show("join");
+}
+$("toReply").onclick = openPaste;
+$("resumeBtn").onclick = openPaste;
+$("openJoin").onclick = openPaste;
+$("joinHome").onclick = goHome;
+
+$("startJoin").onclick = () => {
+  const note = $("joinNote"); note.classList.add("err");
+  const txt = $("joinCode").value;
+  const up = txt.toUpperCase();
+  if (!up.includes("QUIZ-") && !up.includes("REPLY-")) {
+    note.textContent = "I can't find a code in that. Make sure you pasted the part that starts with QUIZ- or REPLY-.";
+    return;
+  }
+  const reply = dec(txt, "REPLY-");
+  const quiz = reply ? null : dec(txt, "QUIZ-");
+  const d = reply || quiz;
+  if (!d) { note.textContent = "Part of the code is missing or changed. Ask them to tap Copy and resend the whole message."; return; }
+  let qs;
+  try { qs = buildQs(d.q); } catch (e) { note.textContent = "That code is from a different version of the quiz. Make sure you both have the newest one."; return; }
+  note.textContent = ""; note.classList.remove("err");
+  curSubject = d.s; curPlayer = d.p;
+  if (reply) {
+    const entries = qs.map((q, i) => {
+      const choice = q.opts[+d.g[i]];
+      return { q: q.q, right: q.right, choice, ok: choice === q.right };
+    });
+    if (pending && pending.id === d.i) { pending = null; savePending(); renderResume(); }
+    showResults(entries, null);
+  } else {
+    active = qs; inbound = d; view = "friend";
+    beginPhase("guess");
+  }
+};
+function friendDone() {
+  const code = enc({ v: 2, i: inbound.i, s: inbound.s, p: inbound.p, q: inbound.q, g: log.map(l => l.j).join("") }, "REPLY-");
+  showResults(log, {
+    label: `Text this back to ${curSubject} so they can see your score`,
+    text: `I finished your quiz! Tap “Paste a code” and paste this whole message:\n\n${code}`
+  });
+}
+
+refreshSetup();
+loadSaved();
+
+</script>
+</body>
+</html>
